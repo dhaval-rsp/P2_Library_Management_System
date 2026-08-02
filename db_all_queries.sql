@@ -150,3 +150,29 @@ LEFT JOIN Return_Status rst
 	ON ist.issued_id = rst.issued_id
 WHERE rst.issued_id IS NULL;
 
+-- Task 13: Identify Members with Overdue Books
+-- Write a query to identify members who have overdue books (assume a 30-day return period). Display the member's_id, member's name, book title, issue date, and days overdue.
+
+SELECT 
+	ist.issued_id AS 'issued no',
+	ist.issued_member_id AS 'member id',
+	mbr.member_name 'member name',
+	ist.issued_book_name AS 'book name',
+	ist.issued_date AS 'issue date',
+	rst.return_date AS 'return date',
+	CASE 
+        WHEN rst.return_date IS NULL 
+            THEN DATEDIFF(DAY, ist.issued_date, GETDATE()) - 30
+        ELSE DATEDIFF(DAY, ist.issued_date, rst.return_date) - 30
+    END AS [days overdue]
+FROM Issued_Status ist
+LEFT JOIN Members mbr
+	ON mbr.member_id = ist.issued_member_id
+LEFT JOIN Return_Status rst
+	ON ist.issued_id = rst.issued_id
+WHERE 
+	(rst.return_date IS NULL AND DATEDIFF(DAY, ist.issued_date, GETDATE()) > 30)
+	OR 
+	(rst.return_date IS NOT NULL AND rst.return_date > DATEADD(DAY, +30, ist.issued_date))
+ORDER BY 2;
+
