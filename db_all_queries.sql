@@ -176,3 +176,15 @@ WHERE
 	(rst.return_date IS NOT NULL AND rst.return_date > DATEADD(DAY, +30, ist.issued_date))
 ORDER BY 2;
 
+-- Task 14: Update Book Status on Return
+-- Write a query to update the status of books in the books table to "Yes" when they are returned (based on entries in the return_status table).
+
+CREATE PROCEDURE add_return_records('p_return_id', 'p_issued_id', 'p_book_quality')
+AS
+BEGIN
+    SET NOCOUNT ON; -- Prevents showing the number of affected rows for a performance boost
+    
+	INSERT INTO Return_Status
+	VALUES (p_return_id, p_issued_id, GETDATE(), p_book_quality)
+END;
+GO
