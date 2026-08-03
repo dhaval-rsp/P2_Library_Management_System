@@ -179,12 +179,34 @@ ORDER BY 2;
 -- Task 14: Update Book Status on Return
 -- Write a query to update the status of books in the books table to "Yes" when they are returned (based on entries in the return_status table).
 
-CREATE PROCEDURE add_return_records('p_return_id', 'p_issued_id', 'p_book_quality')
+CREATE PROCEDURE add_return_records
+    @p_return_id VARCHAR(20),
+    @p_issued_id VARCHAR(20),
+    @p_book_quality VARCHAR(16)
 AS
 BEGIN
-    SET NOCOUNT ON; -- Prevents showing the number of affected rows for a performance boost
-    
-	INSERT INTO Return_Status
-	VALUES (p_return_id, p_issued_id, GETDATE(), p_book_quality)
+    SET NOCOUNT ON; -- prevents "x rows affected" messages
+
+    DECLARE @v_isbn VARCHAR(20);
+    DECLARE @v_book_name VARCHAR(75);
+
+    -- Insert into return_status
+    INSERT INTO Return_Status (return_id, issued_id, return_date, book_quality)
+    VALUES (@p_return_id, @p_issued_id, GETDATE(), @p_book_quality);
+
+    -- Fetch isbn and book name into local variables
+    SELECT 
+        @v_isbn = issued_book_isbn,
+        @v_book_name = issued_book_name
+    FROM Issued_Status
+    WHERE issued_id = @p_issued_id;
+
+    -- Update books table
+    UPDATE Books
+    SET status = 'yes'
+    WHERE isbn = @v_isbn;
+
+    -- Print message (SQL Server uses PRINT, postgre uses RAISE NOTICE)
+    PRINT 'Thank you for returning the book: ' + @v_book_name;
 END;
 GO

@@ -71,6 +71,9 @@ CREATE TABLE Return_Status (
 );
 GO
 
+ALTER TABLE return_status
+ADD book_quality VARCHAR(15) DEFAULT('Good');
+
 -- FOREIGN KEY
 ALTER TABLE [dbo].[Issued_Status]
 ADD CONSTRAINT fk_Members
