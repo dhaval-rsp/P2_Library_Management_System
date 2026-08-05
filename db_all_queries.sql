@@ -177,7 +177,8 @@ WHERE
 ORDER BY 2;
 
 -- Task 14: Update Book Status on Return
--- Write a query to update the status of books in the books table to "Yes" when they are returned (based on entries in the return_status table).
+/* Write a query to update the status of books in the books table to "Yes"
+when they are returned (based on entries in the return_status table). */
 
 CREATE PROCEDURE add_return_records
     @p_return_id VARCHAR(20),
@@ -210,3 +211,98 @@ BEGIN
     PRINT 'Thank you for returning the book: ' + @v_book_name;
 END;
 GO
+
+-- Testing SP
+
+SELECT * FROM books
+WHERE isbn = '978-0-307-58837-1'; -- status = no
+
+SELECT * FROM issued_status
+WHERE issued_book_isbn = '978-0-307-58837-1'; -- issued_id = IS135
+
+SELECT * FROM return_status
+WHERE issued_id = 'IS135'; -- no return status
+
+SELECT * FROM return_status
+WHERE issued_id = 'IS140'; -- no return status
+
+-- calling SP
+EXEC add_return_records 
+    @p_return_id = 'RS138', 
+    @p_issued_id = 'IS135', 
+    @p_book_quality = 'Good'; 
+--Thank you for returning the book: Sapiens: A Brief History of Humankind
+
+SELECT * FROM return_status
+WHERE issued_id = 'IS135'; -- return status visible
+
+-- calling SP
+EXEC add_return_records
+    @p_return_id = 'RS148', 
+    @p_issued_id = 'IS140', 
+    @p_book_quality = 'Bad';
+--Thank you for returning the book: Animal Farm
+
+SELECT * FROM return_status
+WHERE issued_id = 'IS140'; -- return status visible
+
+--Task 15: Branch Performance Report
+/* Create a query that generates a performance report for each branch, 
+showing the number of books issued, the number of books returned, 
+and the total revenue generated from book rentals. */
+
+SELECT 
+	e.branch_id,
+	br.manager_id,
+	COUNT(ist.issued_id) AS 'Issued Book',
+	COUNT(CASE WHEN rst.return_date IS NOT NULL THEN rst.issued_id END) AS 'Returned Book',
+	SUM(bs.rental_price) AS 'total rent'
+FROM Issued_Status ist
+LEFT JOIN Employees e
+	ON ist.issued_emp_id = e.emp_id
+LEFT JOIN Return_Status rst
+	ON rst.issued_id = ist.issued_id
+LEFT JOIN Branch br
+	ON br.branch_id = e.branch_id
+LEFT JOIN Books bs
+	ON bs.isbn = ist.issued_book_isbn
+GROUP BY
+	e.branch_id,
+	br.manager_id
+ORDER BY
+	'Issued Book' DESC,
+	'Returned Book' DESC
+	
+-- Task 16: CTAS: Create a Table of Active Members
+/* Use the CREATE TABLE AS (CTAS) statement to create a new table active_members 
+containing members who have issued at least one book in date >= 2024-04-09. */
+
+SELECT
+	member_id,
+	member_name
+INTO active_members_after_april
+FROM Members
+WHERE member_id IN (
+SELECT DISTINCT 
+	issued_member_id
+FROM Issued_Status
+WHERE issued_date >= '2024-04-09')
+
+-- Task 17: Find Employees with the Most Book Issues Processed
+/* Write a query to find the top 3 employees who have processed the most book issues. 
+Display the employee name, number of books processed, and their branch. */
+
+SELECT TOP 3
+	ist.issued_emp_id,
+	e.emp_name,
+	e.branch_id,
+	COUNT(ist.issued_emp_id) AS 'TOTAL books processed'
+FROM Issued_Status ist
+LEFT JOIN Employees e
+	ON e.emp_id = ist.issued_emp_id
+GROUP BY 
+	ist.issued_emp_id,
+	e.emp_name,
+	e.branch_id
+ORDER BY 3
+DESC
